@@ -1,0 +1,207 @@
+{
+ "name": "TwakTriage",
+ "version": "1.1",
+ "input_size": 224,
+ "tta": [
+  "original",
+  "hflip"
+ ],
+ "preprocess": "center square crop -> resize to input_size -> RGB in [0,1] (normalisation is inside the model)",
+ "classes": [
+  {
+   "code": "ACK",
+   "en": "Actinic Keratosis",
+   "bn": "অ্যাকটিনিক কেরাটোসিস",
+   "group": "precancer",
+   "en_desc": "Rough, scaly patch on sun-damaged skin; can turn into cancer if untreated (pre-cancer).",
+   "bn_desc": "রোদে পোড়া ত্বকে খসখসে, আঁশযুক্ত দাগ; চিকিৎসা না করলে ক্যান্সারে রূপ নিতে পারে (প্রাক-ক্যান্সার)।"
+  },
+  {
+   "code": "BCC",
+   "en": "Basal Cell Carcinoma",
+   "bn": "বেসাল সেল কার্সিনোমা",
+   "group": "cancer",
+   "en_desc": "The most common skin cancer; grows slowly and rarely spreads.",
+   "bn_desc": "ত্বকের সবচেয়ে সাধারণ ক্যান্সার; ধীরে বাড়ে, সাধারণত ছড়ায় না।"
+  },
+  {
+   "code": "MEL",
+   "en": "Melanoma",
+   "bn": "মেলানোমা",
+   "group": "cancer",
+   "en_desc": "The most dangerous skin cancer; early treatment is vital.",
+   "bn_desc": "ত্বকের সবচেয়ে বিপজ্জনক ক্যান্সার; দ্রুত চিকিৎসা জরুরি।"
+  },
+  {
+   "code": "NEV",
+   "en": "Nevus (Mole)",
+   "bn": "নেভাস (তিল)",
+   "group": "benign",
+   "en_desc": "A common, harmless mole.",
+   "bn_desc": "সাধারণ, নিরীহ তিল।"
+  },
+  {
+   "code": "SCC",
+   "en": "Squamous Cell Carcinoma",
+   "bn": "স্কোয়ামাস সেল কার্সিনোমা",
+   "group": "cancer",
+   "en_desc": "A skin cancer that can spread if not treated.",
+   "bn_desc": "ত্বকের ক্যান্সার; চিকিৎসা না করলে ছড়াতে পারে।"
+  },
+  {
+   "code": "SEK",
+   "en": "Seborrheic Keratosis",
+   "bn": "সেবোরিক কেরাটোসিস",
+   "group": "benign",
+   "en_desc": "A harmless, wart-like growth common with age.",
+   "bn_desc": "বয়সের সাথে হওয়া নিরীহ, আঁচিলের মতো দাগ।"
+  }
+ ],
+ "meta": {
+  "age_mean": 60.67986314760508,
+  "age_std": 15.68917697062188,
+  "symptoms": [
+   "itch",
+   "grew",
+   "hurt",
+   "changed",
+   "bleed",
+   "elevation"
+  ],
+  "regions": [
+   "ABDOMEN",
+   "ARM",
+   "BACK",
+   "CHEST",
+   "EAR",
+   "FACE",
+   "FOOT",
+   "FOREARM",
+   "HAND",
+   "LIP",
+   "NECK",
+   "NOSE",
+   "SCALP",
+   "THIGH"
+  ],
+  "order": "age_z, age_missing, then for each symptom [value(1 yes/0 no/0 unknown), missing], then region one-hot",
+  "region_en": {
+   "ABDOMEN": "Abdomen",
+   "ARM": "Upper arm",
+   "BACK": "Back",
+   "CHEST": "Chest",
+   "EAR": "Ear",
+   "FACE": "Face",
+   "FOOT": "Foot",
+   "FOREARM": "Forearm",
+   "HAND": "Hand",
+   "LIP": "Lip",
+   "NECK": "Neck",
+   "NOSE": "Nose",
+   "SCALP": "Scalp",
+   "THIGH": "Thigh"
+  },
+  "region_bn": {
+   "ABDOMEN": "পেট",
+   "ARM": "বাহু",
+   "BACK": "পিঠ",
+   "CHEST": "বুক",
+   "EAR": "কান",
+   "FACE": "মুখমণ্ডল",
+   "FOOT": "পায়ের পাতা",
+   "FOREARM": "হাতের কনুই থেকে কবজি",
+   "HAND": "হাত",
+   "LIP": "ঠোঁট",
+   "NECK": "ঘাড়",
+   "NOSE": "নাক",
+   "SCALP": "মাথার ত্বক",
+   "THIGH": "উরু"
+  },
+  "symptom_text": {
+   "itch": {
+    "en": "Does it itch?",
+    "bn": "চুলকায় কি?"
+   },
+   "grew": {
+    "en": "Has it grown?",
+    "bn": "বড় হচ্ছে কি?"
+   },
+   "hurt": {
+    "en": "Does it hurt?",
+    "bn": "ব্যথা করে কি?"
+   },
+   "changed": {
+    "en": "Has it changed (colour/shape)?",
+    "bn": "রং বা আকার বদলেছে কি?"
+   },
+   "bleed": {
+    "en": "Does it bleed?",
+    "bn": "রক্ত পড়ে কি?"
+   },
+   "elevation": {
+    "en": "Is it raised above the skin?",
+    "bn": "ত্বকের চেয়ে উঁচু কি?"
+   }
+  }
+ },
+ "temperature": 0.7106533475126641,
+ "conformal": {
+  "alpha": 0.1,
+  "q": 0.8945809116318942
+ },
+ "triage": {
+  "rule": "red if P(BCC)+P(MEL)+P(SCC) >= t_red; else green if P(NEV)+P(SEK) >= green_min_benign; else yellow",
+  "t_red": 0.2990885763096058,
+  "target_cancer_sensitivity": 0.95,
+  "cancer_idx": [
+   1,
+   2,
+   4
+  ],
+  "benign_idx": [
+   3,
+   5
+  ],
+  "green_min_benign": 0.5
+ },
+ "cv_metrics": {
+  "Accuracy": 0.6723,
+  "BACC": 0.6725,
+  "Macro-F1": 0.5888,
+  "AUC (macro OvR)": 0.9078,
+  "Recall ACK": 0.7411,
+  "Recall BCC": 0.6225,
+  "Recall MEL": 0.7692,
+  "Recall NEV": 0.8074,
+  "Recall SCC": 0.3802,
+  "Recall SEK": 0.7149,
+  "Cancer-risk AUROC (cancer vs not)": 0.9258,
+  "Conformal coverage (target 0.90)": 0.9095,
+  "Mean set size": 2.5013,
+  "Single-class sets (%)": 20.4961,
+  "Cancer sensitivity: red (%)": 96.3269,
+  "SCC sensitivity: red (%)": 93.2292,
+  "MEL sensitivity: red (%)": 84.6154,
+  "Non-cancers red (%)": 36.8073,
+  "Specificity: non-cancer not red (%)": 63.1927,
+  "Benign (NEV/SEK) green (%)": 68.476,
+  "ACK yellow (%)": 54.7945,
+  "Cancers green (%)": 2.2957,
+  "All images: green / yellow / red (%)": "16.3 / 18.7 / 65.0",
+  "Old rule (18.1): cancer sensitivity (%)": 99.449,
+  "Old rule (18.1): non-cancers red (%)": 81.8859
+ },
+ "training": {
+  "model": "MobileNetV3-L",
+  "backbone": "mobilenetv3_large_100.ra_in1k",
+  "candidates_mean_val_BACC": {
+   "MobileNetV3-L": 0.6507,
+   "EfficientNet-B2": 0.6403
+  },
+  "image_version": "raw (no cleaning, no crop)",
+  "epochs_final": 10,
+  "train_images": 2046,
+  "calibration_images": 252,
+  "dataset": "PAD-UFES-20 (CC BY 4.0)"
+ }
+}

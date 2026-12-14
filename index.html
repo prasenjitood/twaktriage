@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwakTriage — Skin lesion triage demo | ত্বকের দাগের ট্রায়াজ ডেমো</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="TwakTriage: a research demo that suggests the next step for a skin lesion photo. Not a diagnosis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1d2330; --muted: #5b6474; --line: #e3e6eb;
+    --brand: #0f766e; --brand-soft: #e6f4f2;
+    --red: #b42318; --red-soft: #fdecea; --yellow: #a15c07; --yellow-soft: #fff4e0; --green: #1f7a3a; --green-soft: #e8f6ec;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font-family: "Inter", "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif; line-height: 1.5; }
+  .bn { font-family: "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 18px 16px 40px; }
+  header { display: flex; align-items: center; gap: 12px; margin: 6px 0 18px; }
+  .logo { width: 44px; height: 44px; border-radius: 12px; background: var(--brand); color: #fff;
+          display: grid; place-items: center; font-weight: 700; font-size: 20px; }
+  h1 { margin: 0; font-size: 24px; letter-spacing: -0.01em; }
+  h1 small { font-weight: 600; color: var(--brand); font-size: 18px; margin-left: 6px; }
+  .tag { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .warnbar { background: var(--yellow-soft); border: 1px solid #f3d9a6; border-radius: 10px; padding: 10px 12px;
+             font-size: 14px; margin-bottom: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 4px; font-size: 18px; }
+  .card h2 .bn { color: var(--muted); font-weight: 600; font-size: 16px; margin-left: 6px; }
+  .hint { color: var(--muted); font-size: 13.5px; margin: 2px 0 12px; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+  .btn { appearance: none; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 10px;
+         padding: 10px 14px; font: inherit; font-size: 14.5px; cursor: pointer; }
+  .btn:hover { border-color: #c9ced6; }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; font-size: 16px; padding: 12px 18px; }
+  .btn.primary:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.small { padding: 6px 10px; font-size: 13px; }
+  input[type=file] { display: none; }
+  .preview { width: 190px; height: 190px; border-radius: 12px; border: 1px dashed #c9ced6; display: grid; place-items: center;
+             color: var(--muted); font-size: 13px; text-align: center; overflow: hidden; background: #fafbfc; }
+  .preview canvas, .preview img { width: 100%; height: 100%; object-fit: cover; }
+  .samples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  label.q { display: block; font-weight: 600; font-size: 14.5px; margin: 10px 0 4px; }
+  label.q .bn { color: var(--muted); font-weight: 500; margin-left: 4px; }
+  input[type=number], select { width: 100%; max-width: 320px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; font: inherit; font-size: 15px; background: #fff; }
+  .sym { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+  .sym:first-of-type { border-top: 0; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  .seg input { display: none; }
+  .seg label { padding: 6px 10px; font-size: 13px; cursor: pointer; border-left: 1px solid var(--line); white-space: nowrap; }
+  .seg label:first-of-type { border-left: 0; }
+  .seg input:checked + label { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+  .status { color: var(--muted); font-size: 13.5px; margin-left: 10px; }
+  .result { display: none; }
+  .banner { border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+  .banner h3 { margin: 0 0 4px; font-size: 19px; }
+  .banner p { margin: 2px 0; }
+  .banner.red { background: var(--red-soft); color: var(--red); border: 1px solid #f5c2bd; }
+  .banner.yellow { background: var(--yellow-soft); color: var(--yellow); border: 1px solid #f3d9a6; }
+  .banner.green { background: var(--green-soft); color: var(--green); border: 1px solid #bfe3c9; }
+  .cond { display: flex; gap: 10px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .badge { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px; text-transform: uppercase; letter-spacing: .03em; }
+  .badge.cancer { background: var(--red-soft); color: var(--red); }
+  .badge.precancer { background: var(--yellow-soft); color: var(--yellow); }
+  .badge.benign { background: var(--green-soft); color: var(--green); }
+  .bar { display: grid; grid-template-columns: 210px 1fr 46px; gap: 8px; align-items: center; font-size: 13.5px; margin: 5px 0; }
+  .bar .track { height: 10px; background: #eef0f3; border-radius: 99px; overflow: hidden; }
+  .bar .fill { height: 100%; background: #8b95a5; border-radius: 99px; }
+  .bar.inset .fill { background: var(--brand); }
+  .num { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  details { border-top: 1px solid var(--line); padding: 10px 0; }
+  details:first-of-type { border-top: 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  .info p { margin: 6px 0; font-size: 14px; }
+  footer { font-size: 13px; color: var(--muted); }
+  .disclaimer { background: #fff; border: 2px solid #f5c2bd; border-radius: 12px; padding: 14px 16px; color: var(--ink); margin-bottom: 14px; }
+  .disclaimer h3 { margin: 0 0 6px; color: var(--red); font-size: 16px; }
+  .disclaimer p { margin: 6px 0; font-size: 14px; }
+  .err { color: var(--red); font-size: 14px; margin-top: 8px; }
+  @media (max-width: 560px) {
+    .bar { grid-template-columns: 130px 1fr 42px; } .preview { width: 150px; height: 150px; }
+    .sym { grid-template-columns: 1fr; gap: 6px; }
+    .seg { display: flex; width: 100%; } .seg label { flex: 1; text-align: center; padding: 8px 4px; white-space: normal; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">ত্ব</div>
+    <div>
+      <h1>TwakTriage <small class="bn">ত্বক ট্রায়াজ</small></h1>
+      <p class="tag">Skin lesion triage demo — suggests the next step, not a diagnosis<br>
+        <span class="bn">ত্বকের দাগের ট্রায়াজ ডেমো — পরের ধাপ জানায়, রোগ নির্ণয় করে না</span></p>
+    </div>
+  </header>
+
+  <div class="warnbar"><b>Not a medical diagnosis.</b> Research and education use only.
+    <span class="bn"><b>এটি রোগ নির্ণয় নয়।</b> শুধু গবেষণা ও শিক্ষার জন্য।</span> <a href="#disclaimer">Read more / বিস্তারিত</a></div>
+
+  <section class="card">
+    <h2>1. Photo of the skin lesion <span class="bn">ত্বকের দাগের ছবি</span></h2>
+    <p class="hint">Take a close, sharp photo in good light with the lesion in the centre.
+      <span class="bn">ভালো আলোয়, কাছ থেকে, দাগটি মাঝখানে রেখে পরিষ্কার ছবি তুলুন।</span></p>
+    <div class="row">
+      <div class="preview" id="preview">No photo yet<br><span class="bn">এখনো ছবি নেই</span></div>
+      <div>
+        <button class="btn" id="btnCamera">📷 Take photo / ছবি তুলুন</button>
+        <button class="btn" id="btnFile">🖼️ Choose photo / ছবি বাছুন</button>
+        <input type="file" id="fileCamera" accept="image/*" capture="environment">
+        <input type="file" id="fileAny" accept="image/*">
+        <p class="hint" style="margin-top:10px">Or try a sample image from the dataset
+          <span class="bn">অথবা dataset-এর নমুনা ছবি দিয়ে দেখুন</span>:</p>
+        <div class="samples" id="samples"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. A few questions <span class="bn">কয়েকটি প্রশ্ন</span></h2>
+    <p class="hint">Answer what you know; “Don't know” is fine. <span class="bn">যা জানেন তা দিন; না জানলে “জানি না” রাখুন।</span></p>
+    <label class="q" for="age">Age (years) <span class="bn">বয়স (বছর)</span></label>
+    <input type="number" id="age" min="1" max="110" inputmode="numeric" placeholder="e.g. 55 / যেমন ৫৫">
+    <label class="q" for="region">Where on the body? <span class="bn">শরীরের কোথায়?</span></label>
+    <select id="region"></select>
+    <div id="symptoms" style="margin-top:10px"></div>
+  </section>
+
+  <section class="card">
+    <button class="btn primary" id="btnRun" disabled>Analyse / বিশ্লেষণ করুন</button>
+    <span class="status" id="status"></span>
+    <div class="err" id="err"></div>
+  </section>
+
+  <section class="card result" id="result">
+    <h2>Result <span class="bn">ফলাফল</span></h2>
+    <div class="banner" id="banner"></div>
+    <h3 style="font-size:16px;margin:6px 0 2px">Possible conditions <span class="bn" style="color:var(--muted)">সম্ভাব্য রোগ</span></h3>
+    <p class="hint" id="setHint"></p>
+    <div id="setList"></div>
+    <h3 style="font-size:16px;margin:16px 0 2px">Model estimate for each condition <span class="bn" style="color:var(--muted)">প্রতিটি রোগের জন্য মডেলের অনুমান</span></h3>
+    <p class="hint">Highlighted bars are in the list above. These are estimates, not certainties.
+      <span class="bn">রঙিন দাগগুলো উপরের তালিকায় আছে। এগুলো অনুমান, নিশ্চিত নয়।</span></p>
+    <div id="bars"></div>
+    <p class="hint" style="margin-top:12px"><b>This is not a diagnosis.</b> Please show the lesion to a doctor.
+      <span class="bn"><b>এটি রোগ নির্ণয় নয়।</b> দাগটি একজন ডাক্তারকে দেখান।</span></p>
+  </section>
+
+  <section class="card info">
+    <h2>About <span class="bn">বিস্তারিত</span></h2>
+    <details>
+      <summary>The six conditions / ছয়টি রোগ</summary>
+      <div id="condInfo"></div>
+    </details>
+    <details>
+      <summary>How it works / কীভাবে কাজ করে</summary>
+      <p>The photo and your answers go into a small neural network trained on PAD-UFES-20, a public set of smartphone photos of skin lesions from Brazil. Instead of one answer, it returns a <b>list of possible conditions</b> built so that, in testing, the true condition was in the list about 90% of the time (conformal prediction). The advice comes from the combined chance of the three cancers (BCC, melanoma, SCC): above a threshold set so that about 95% of cancers in testing got the red advice, it advises seeing a specialist soon.</p>
+      <p class="bn">ছবি আর আপনার উত্তর একটি ছোট neural network-এ যায়, যা PAD-UFES-20 (ব্রাজিলের স্মার্টফোনে তোলা ত্বকের দাগের একটি উন্মুক্ত ছবির সংগ্রহ) দিয়ে শেখানো। এটি একটি উত্তরের বদলে <b>সম্ভাব্য রোগের একটি তালিকা</b> দেয়; পরীক্ষায় আসল রোগটি প্রায় ৯০% ক্ষেত্রে এই তালিকায় ছিল (conformal prediction)। পরামর্শ ঠিক হয় তিনটি ক্যান্সারের (BCC, মেলানোমা, SCC) মোট সম্ভাবনা দেখে: সেটা একটা সীমা পার হলে দ্রুত বিশেষজ্ঞ দেখানোর পরামর্শ দেয়; সীমাটা এমনভাবে ঠিক করা যে পরীক্ষায় প্রায় ৯৫% ক্যান্সার লাল পরামর্শ পেয়েছে।</p>
+      <p id="perf"></p>
+      <p>It does not use the long patient questionnaire (smoking, family history, etc.), because in this dataset whether that form was filled in gives away the answer. <span class="bn">এটি লম্বা প্রশ্নপত্র (ধূমপান, পারিবারিক ইতিহাস ইত্যাদি) ব্যবহার করে না, কারণ এই dataset-এ ফর্ম পূরণ হয়েছে কি না সেটাই উত্তর বলে দেয় (shortcut)।</span></p>
+    </details>
+    <details>
+      <summary>Limitations / সীমাবদ্ধতা</summary>
+      <p>Trained on six conditions only, from one country, mostly lighter skin types; it may be wrong for other conditions, darker skin, or poor photos. It is weakest at telling squamous cell carcinoma from basal cell carcinoma.</p>
+      <p class="bn">শুধু ছয়টি রোগে, একটি দেশের, বেশিরভাগ হালকা ত্বকের ছবিতে শেখানো; অন্য রোগ, গাঢ় ত্বক বা খারাপ ছবিতে ভুল হতে পারে। স্কোয়ামাস সেল কার্সিনোমা আর বেসাল সেল কার্সিনোমা আলাদা করতে এটি সবচেয়ে দুর্বল।</p>
+    </details>
+  </section>
+
+  <section class="disclaimer" id="disclaimer">
+    <h3>Important — not a clinical examination / গুরুত্বপূর্ণ — এটি ক্লিনিক্যাল পরীক্ষা নয়</h3>
+    <p>TwakTriage is a research and education demo. It is <b>not</b> a clinical examination, a diagnosis or medical advice, and it has <b>not</b> been clinically validated. Always consult a qualified doctor or dermatologist about any skin lesion, especially one that is new, changing, bleeding or painful.</p>
+    <p class="bn">TwakTriage একটি গবেষণা ও শিক্ষামূলক ডেমো। এটি কোনো ক্লিনিক্যাল পরীক্ষা, রোগ নির্ণয় বা চিকিৎসা-পরামর্শ <b>নয়</b>, এবং ক্লিনিক্যালি যাচাই করা <b>হয়নি</b>। ত্বকের যেকোনো দাগ, বিশেষ করে নতুন, বদলাচ্ছে, রক্ত পড়ছে বা ব্যথা করছে এমন দাগ নিয়ে সবসময় একজন যোগ্য ডাক্তার বা চর্মরোগ বিশেষজ্ঞের পরামর্শ নিন।</p>
+    <p><b>Privacy / গোপনীয়তা:</b> Your photo and answers are processed only on this device and are never uploaded.
+      <span class="bn">আপনার ছবি ও উত্তর শুধু এই ডিভাইসেই প্রক্রিয়া হয়, কোথাও পাঠানো হয় না।</span></p>
+  </section>
+
+  <footer>
+    <p>Model trained on PAD-UFES-20 (Pacheco et al., 2020; CC BY 4.0). Sample images are from the same dataset.
+      B.Sc. thesis project, Department of Computer Science and Engineering, International Islamic University Chittagong (IIUC).</p>
+  </footer>
+</div>
+
+<script src="twaktriage.js"></script>
+<script>
+(function () {
+  "use strict";
+  const TT = window.TwakTriage;
+  const $ = (id) => document.getElementById(id);
+  let cfg = null, currentImg = null;
+
+  function setStatus(t) { $("status").textContent = t || ""; }
+  function setErr(t) { $("err").textContent = t || ""; }
+  function bnNum(x) { return String(x).replace(/[0-9]/g, (d) => "০১২৩৪৫৬৭৮৯"[d]); }
+
+  function buildForm() {
+    const m = cfg.meta, sel = $("region");
+    sel.innerHTML = '<option value="">Not sure / জানি না</option>' +
+      m.regions.map((r) => `<option value="${r}">${m.region_en[r]} / ${m.region_bn[r]}</option>`).join("");
+    $("symptoms").innerHTML = m.symptoms.map((s) => {
+      const t = m.symptom_text[s];
+      return `<div class="sym"><div><b>${t.en}</b><br><span class="bn" style="color:var(--muted)">${t.bn}</span></div>
+        <div class="seg" role="radiogroup" aria-label="${t.en}">
+          <input type="radio" name="s_${s}" id="s_${s}_1" value="1"><label for="s_${s}_1">Yes / হ্যাঁ</label>
+          <input type="radio" name="s_${s}" id="s_${s}_0" value="0"><label for="s_${s}_0">No / না</label>
+          <input type="radio" name="s_${s}" id="s_${s}_n" value="" checked><label for="s_${s}_n">Don't know / জানি না</label>
+        </div></div>`;
+    }).join("");
+    $("condInfo").innerHTML = cfg.classes.map((c) =>
+      `<p><b>${c.en}</b> <span class="bn">(${c.bn})</span> <span class="badge ${c.group}">${groupName(c.group)}</span><br>
+       ${c.en_desc}<br><span class="bn">${c.bn_desc}</span></p>`).join("");
+    const cv = cfg.cv_metrics || {};
+    const sens = cv["Cancer sensitivity: red (%)"];
+    if (cv.BACC !== undefined) {
+      $("perf").innerHTML = `In patient-level 5-fold testing on PAD-UFES-20: balanced accuracy ${(cv.BACC * 100).toFixed(1)}%, accuracy ${(cv.Accuracy * 100).toFixed(1)}%, and the true condition was in the list ${(cv["Conformal coverage (target 0.90)"] * 100).toFixed(1)}% of the time${sens !== undefined ? `, and ${sens.toFixed(1)}% of cancers got the red advice` : ""}.<br>
+        <span class="bn">PAD-UFES-20-এ রোগী-ভিত্তিক ৫-fold পরীক্ষায়: balanced accuracy ${bnNum((cv.BACC * 100).toFixed(1))}%, accuracy ${bnNum((cv.Accuracy * 100).toFixed(1))}%, আর আসল রোগটি তালিকায় ছিল ${bnNum((cv["Conformal coverage (target 0.90)"] * 100).toFixed(1))}% ক্ষেত্রে${sens !== undefined ? `; ${bnNum(sens.toFixed(1))}% ক্যান্সার লাল পরামর্শ পেয়েছে` : ""}।</span>`;
+    }
+  }
+
+  function groupName(g) {
+    return g === "cancer" ? "Cancer / ক্যান্সার" : g === "precancer" ? "Pre-cancer / প্রাক-ক্যান্সার" : "Benign / নিরীহ";
+  }
+
+  function showImage(img) {
+    currentImg = img;
+    const t = TT.imageToTensor(img);
+    const box = $("preview"); box.innerHTML = ""; box.appendChild(t.canvas);
+    $("btnRun").disabled = false;
+    $("result").style.display = "none";
+  }
+
+  function loadFile(f) {
+    if (!f) return;
+    setErr("");
+    const url = URL.createObjectURL(f), img = new Image();
+    img.onload = () => { showImage(img); URL.revokeObjectURL(url); };
+    img.onerror = () => setErr("Could not read this image. / ছবিটি পড়া যায়নি।");
+    img.src = url;
+  }
+
+  function answers() {
+    const a = $("age").value, sym = {};
+    for (const s of cfg.meta.symptoms) {
+      const v = (document.querySelector(`input[name=s_${s}]:checked`) || {}).value;
+      sym[s] = v === "1" ? 1 : v === "0" ? 0 : null;
+    }
+    return { age: a === "" ? null : Number(a), region: $("region").value || null, symptoms: sym };
+  }
+
+  function setAnswers(s) {
+    $("age").value = s.age === null || s.age === undefined ? "" : s.age;
+    $("region").value = s.region || "";
+    for (const k of cfg.meta.symptoms) {
+      const v = s.symptoms ? s.symptoms[k] : null;
+      const id = v === 1 ? `s_${k}_1` : v === 0 ? `s_${k}_0` : `s_${k}_n`;
+      $(id).checked = true;
+    }
+  }
+
+  const ADVICE = {
+    red: { en: "Possible skin cancer — please see a dermatologist soon. A biopsy may be needed.",
+           bn: "সম্ভাব্য ত্বকের ক্যান্সার — দ্রুত একজন চর্মরোগ বিশেষজ্ঞ দেখান। biopsy (টিস্যু পরীক্ষা) লাগতে পারে।",
+           title: "See a specialist soon / দ্রুত বিশেষজ্ঞ দেখান" },
+    yellow: { en: "Not certain, or may need treatment — please see a doctor.",
+              bn: "নিশ্চিত নয়, বা চিকিৎসা লাগতে পারে — একজন ডাক্তার দেখান।",
+              title: "See a doctor / ডাক্তার দেখান" },
+    green: { en: "Likely harmless — keep an eye on it, and see a doctor if it changes, bleeds or hurts.",
+             bn: "সম্ভবত নিরীহ — নজর রাখুন; বদলালে, রক্ত পড়লে বা ব্যথা হলে ডাক্তার দেখান।",
+             title: "Likely harmless / সম্ভবত নিরীহ" }
+  };
+
+  function render(r) {
+    const a = ADVICE[r.level];
+    $("banner").className = "banner " + r.level;
+    let why = "";
+    if (r.level === "yellow" && r.set.length > 1)
+      why = `<p>The model could not decide between ${r.set.length} conditions. <span class="bn">মডেল ${bnNum(r.set.length)}টি রোগের মধ্যে নিশ্চিত হতে পারেনি।</span></p>`;
+    else if (r.level === "yellow")
+      why = `<p>Actinic keratosis is a pre-cancer that should be treated. <span class="bn">অ্যাকটিনিক কেরাটোসিস প্রাক-ক্যান্সার, চিকিৎসা করা উচিত।</span></p>`;
+    $("banner").innerHTML = `<h3>${a.title}</h3><p>${a.en}</p><p class="bn">${a.bn}</p>${why}`;
+    $("setHint").innerHTML = r.set.length === 1 ? "The model is fairly sure of one condition. <span class='bn'>মডেল একটি রোগে মোটামুটি নিশ্চিত।</span>"
+      : "The true condition is likely to be one of these. <span class='bn'>আসল রোগটি সম্ভবত এগুলোর একটি।</span>";
+    $("setList").innerHTML = r.setIdx.map((i) => { const c = cfg.classes[i];
+      return `<div class="cond"><b>${c.en}</b><span class="bn">${c.bn}</span><span class="badge ${c.group}">${groupName(c.group)}</span></div>`; }).join("");
+    const order = r.probs.map((p, i) => i).sort((x, y) => r.probs[y] - r.probs[x]);
+    $("bars").innerHTML = order.map((i) => { const c = cfg.classes[i], p = r.probs[i];
+      return `<div class="bar ${r.setIdx.includes(i) ? "inset" : ""}"><div>${c.en}<br><span class="bn" style="color:var(--muted)">${c.bn}</span></div>
+        <div class="track"><div class="fill" style="width:${(100 * p).toFixed(1)}%"></div></div><div class="num">${(100 * p).toFixed(0)}%</div></div>`; }).join("");
+    $("result").style.display = "block";
+    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function run() {
+    if (!currentImg) return;
+    setErr(""); $("btnRun").disabled = true;
+    try {
+      await TT.loadModel((s) => setStatus(s === "runtime" ? "Loading… / লোড হচ্ছে…" : "Loading model (first time only)… / মডেল লোড হচ্ছে (শুধু প্রথমবার)…"));
+      setStatus("Analysing… / বিশ্লেষণ চলছে…");
+      const r = await TT.predict(TT.imageToTensor(currentImg), TT.encodeMeta(answers()));
+      window.__lastResult = r;
+      render(r); setStatus("");
+    } catch (e) {
+      console.error(e); setStatus("");
+      setErr("Something went wrong: " + e.message + " / কিছু একটা ভুল হয়েছে। পেজটি আবার লোড করুন।");
+    } finally { $("btnRun").disabled = false; }
+  }
+
+  async function loadSamples() {
+    try {
+      const r = await fetch(cfg._base + "expected.json", { cache: "no-cache" });
+      if (!r.ok) return;
+      const ex = await r.json();
+      $("samples").innerHTML = ex.samples.map((s, i) => { const c = cfg.classes.find((k) => k.code === s.true);
+        return `<button class="btn small" data-i="${i}" title="${c.en}">${c.en} / <span class="bn">${c.bn}</span></button>`; }).join("");
+      $("samples").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+        const s = ex.samples[+b.dataset.i], img = new Image();
+        img.onload = () => { showImage(img); setAnswers(s); };
+        img.src = cfg._base + s.file;
+      }));
+    } catch (e) { /* samples are optional */ }
+  }
+
+  async function init() {
+    try { cfg = await TT.loadConfig("model/"); }
+    catch (e) { setErr("Model files are missing (model/config.json). / মডেলের ফাইল পাওয়া যায়নি।"); return; }
+    buildForm(); loadSamples();
+    $("btnCamera").onclick = () => $("fileCamera").click();
+    $("btnFile").onclick = () => $("fileAny").click();
+    $("fileCamera").onchange = (e) => loadFile(e.target.files[0]);
+    $("fileAny").onchange = (e) => loadFile(e.target.files[0]);
+    $("btnRun").onclick = run;
+    if (!TT.isMock) TT.loadModel().catch(() => {});   // start downloading early
+  }
+  init();
+})();
+</script>
+</body>
+</html>
