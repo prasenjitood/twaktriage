@@ -39,34 +39,67 @@
     session = await ort.InferenceSession.create(cfg._base + "twaktriage.onnx", { executionProviders: ["wasm"] });
   };
 
-  /* Centre square crop -> size x size -> Float32 CHW in [0,1]; also returns the horizontally flipped copy. */
+  /* OpenCV INTER_AREA weights for one axis (same as cv::resize area tables): list of [srcIndex, weight] per output pixel. */
+  function areaTab(ssize, dsize) {
+    const scale = ssize / dsize, tab = [];
+    for (let dx = 0; dx < dsize; dx++) {
+      const fsx1 = dx * scale, fsx2 = fsx1 + scale, cellW = Math.min(scale, ssize - fsx1);
+      let sx1 = Math.ceil(fsx1), sx2 = Math.floor(fsx2);
+      sx2 = Math.min(sx2, ssize - 1); sx1 = Math.min(sx1, sx2);
+      const row = [];
+      if (sx1 - fsx1 > 1e-3) row.push([sx1 - 1, (sx1 - fsx1) / cellW]);
+      for (let sx = sx1; sx < sx2; sx++) row.push([sx, 1 / cellW]);
+      if (fsx2 - sx2 > 1e-3) row.push([sx2, Math.min(Math.min(fsx2 - sx2, 1), cellW) / cellW]);
+      tab.push(row);
+    }
+    return tab;
+  }
+
+  /* Area-average resize of RGBA pixels (n x n) to S x S, rounded to 0..255 like OpenCV. Returns Uint8ClampedArray RGBA. */
+  function resizeArea(src, n, S) {
+    const tab = areaTab(n, S), tmp = new Float32Array(n * S * 3), out = new Uint8ClampedArray(S * S * 4);
+    for (let y = 0; y < n; y++) {                     // horizontal pass
+      const ro = y * n * 4, to = y * S * 3;
+      for (let dx = 0; dx < S; dx++) {
+        let r = 0, g = 0, b = 0;
+        for (const [sx, w] of tab[dx]) { const p = ro + sx * 4; r += src[p] * w; g += src[p + 1] * w; b += src[p + 2] * w; }
+        const q = to + dx * 3; tmp[q] = r; tmp[q + 1] = g; tmp[q + 2] = b;
+      }
+    }
+    for (let dy = 0; dy < S; dy++) {                  // vertical pass
+      for (let dx = 0; dx < S; dx++) {
+        let r = 0, g = 0, b = 0;
+        for (const [sy, w] of tab[dy]) { const q = (sy * S + dx) * 3; r += tmp[q] * w; g += tmp[q + 1] * w; b += tmp[q + 2] * w; }
+        const o = (dy * S + dx) * 4;
+        out[o] = Math.round(r); out[o + 1] = Math.round(g); out[o + 2] = Math.round(b); out[o + 3] = 255;
+      }
+    }
+    return out;
+  }
+
+  /* Centre square crop -> size x size (OpenCV INTER_AREA, done in JavaScript so every browser gives the same pixels)
+     -> Float32 CHW in [0,1]; also returns the horizontally flipped copy. */
   TT.imageToTensor = function (img) {
-    const S = cfg.input_size;
+    const S = cfg.input_size, MAXN = 3072;
     const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
     const s = Math.min(w, h), sx = Math.floor((w - s) / 2), sy = Math.floor((h - s) / 2);
-    // shrink in halving steps first (closer to area averaging than a single big resize)
-    let src = img, sw = s, sh = s, ox = sx, oy = sy;
-    while (sw / 2 >= S * 1.5) {
-      const c = document.createElement("canvas");
-      c.width = Math.round(sw / 2); c.height = Math.round(sh / 2);
-      const g = c.getContext("2d"); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
-      g.drawImage(src, ox, oy, sw, sh, 0, 0, c.width, c.height);
-      src = c; sw = c.width; sh = c.height; ox = 0; oy = 0;
-    }
-    const c = document.createElement("canvas");
-    c.width = S; c.height = S;
-    const g = c.getContext("2d", { willReadFrequently: true });
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
-    g.drawImage(src, ox, oy, sw, sh, 0, 0, S, S);
-    const d = g.getImageData(0, 0, S, S).data;
-    const n = S * S, x = new Float32Array(3 * n), xf = new Float32Array(3 * n);
+    const n = Math.min(s, MAXN);                     // very large photos: first shrink to 3072 px (keeps memory low on phones)
+    const big = document.createElement("canvas"); big.width = n; big.height = n;
+    const bg = big.getContext("2d", { willReadFrequently: true });
+    bg.imageSmoothingEnabled = true; bg.imageSmoothingQuality = "high";
+    bg.drawImage(img, sx, sy, s, s, 0, 0, n, n);     // n === s for normal photos: an exact 1:1 copy, no browser resampling
+    const d = resizeArea(bg.getImageData(0, 0, n, n).data, n, S);
+    big.width = 1; big.height = 1;                   // free memory
+    const c = document.createElement("canvas"); c.width = S; c.height = S;
+    c.getContext("2d").putImageData(new ImageData(d, S, S), 0, 0);
+    const m = S * S, x = new Float32Array(3 * m), xf = new Float32Array(3 * m);
     for (let yy = 0; yy < S; yy++) {
       for (let xx = 0; xx < S; xx++) {
         const i = yy * S + xx, j = yy * S + (S - 1 - xx), p = 4 * i;
         for (let ch = 0; ch < 3; ch++) {
           const v = d[p + ch] / 255;
-          x[ch * n + i] = v;
-          xf[ch * n + j] = v;
+          x[ch * m + i] = v;
+          xf[ch * m + j] = v;
         }
       }
     }
