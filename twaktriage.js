@@ -9,6 +9,7 @@
   const MOCK = new URLSearchParams(location.search).get("mock") === "1";
   TT.isMock = MOCK;
 
+  TT.scriptVersion = "1.2 (area resize)";
   TT.loadConfig = async function (base) {
     base = base || "model/";
     const r = await fetch(base + "config.json", { cache: "no-cache" });

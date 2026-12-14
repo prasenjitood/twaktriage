@@ -18,7 +18,7 @@
 <p>Runs the six sample images through the model in this browser and compares the result with the numbers saved by the training notebook.</p>
 <div id="summary">Running…</div>
 <table><thead><tr><th>Sample</th><th>Metadata</th><th>Max probability difference</th><th>Possible conditions (browser / expected)</th><th>Advice (browser / expected)</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table>
-<script src="twaktriage.js"></script>
+<script src="twaktriage.js?v=1.2"></script>
 <script>
 (async function () {
   const TT = window.TwakTriage, rows = document.getElementById("rows"), sum = document.getElementById("summary");
@@ -42,7 +42,7 @@
         <td>${diff.toFixed(4)}</td><td>${r.set.join(", ")} / ${s.expected_set.join(", ")}${setOk ? "" : " (differs)"}</td><td>${r.level}${s.expected_level ? " / " + s.expected_level : ""}${lvOk ? "" : " (differs)"}</td>
         <td class="${ok ? "ok" : "bad"}">${ok ? "PASS" : "FAIL"}</td></tr>`);
     }
-    sum.innerHTML = `<span class="${pass === ex.samples.length ? "ok" : "bad"}">${pass} / ${ex.samples.length} passed</span> (tolerance ${ex.tolerance}). A small difference is expected because browsers resize images slightly differently from the training code.`;
+    sum.innerHTML = `<span class="${pass === ex.samples.length ? "ok" : "bad"}">${pass} / ${ex.samples.length} passed</span> (tolerance ${ex.tolerance}; script ${window.TwakTriage.scriptVersion || "1.0"}). A small difference is expected because browsers resize images slightly differently from the training code.`;
     window.__testPass = pass; window.__testTotal = ex.samples.length;
   } catch (e) {
     sum.innerHTML = `<span class="bad">Error: ${e.message}</span>`;
